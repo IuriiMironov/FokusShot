@@ -1,0 +1,40 @@
+{
+  "version": "ppocrv5-rapidocr-v3.10.0",
+  "models": [
+    {
+      "id": "det",
+      "fileName": "ch_PP-OCRv5_det_mobile.onnx",
+      "resourceName": "ch_PP-OCRv5_det_mobile.onnx.gz",
+      "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx",
+      "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae"
+    },
+    {
+      "id": "cyrillic",
+      "fileName": "cyrillic_PP-OCRv5_rec_mobile.onnx",
+      "resourceName": "cyrillic_PP-OCRv5_rec_mobile.onnx.gz",
+      "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.onnx",
+      "sha256": "90f761b4bfcce0c8c561c0cb5c887b0971d3ec01c32164bdf7374a35b0982711"
+    },
+    {
+      "id": "latin",
+      "fileName": "latin_PP-OCRv5_rec_mobile.onnx",
+      "resourceName": "latin_PP-OCRv5_rec_mobile.onnx.gz",
+      "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.onnx",
+      "sha256": "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a"
+    },
+    {
+      "id": "cjk",
+      "fileName": "ch_PP-OCRv5_rec_mobile.onnx",
+      "resourceName": "ch_PP-OCRv5_rec_mobile.onnx.gz",
+      "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx",
+      "sha256": "5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5"
+    },
+    {
+      "id": "korean",
+      "fileName": "korean_PP-OCRv5_rec_mobile.onnx",
+      "resourceName": "korean_PP-OCRv5_rec_mobile.onnx.gz",
+      "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx",
+      "sha256": "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b"
+    }
+  ]
+}

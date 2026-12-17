@@ -1,0 +1,33 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Fetch PP-OCRv5 ONNX models
+        shell: pwsh
+        run: ./scripts/fetch-ocr-models.ps1
+
+      - name: Restore dependencies
+        run: dotnet restore FokusShot.sln
+
+      - name: Build (Release)
+        run: dotnet build FokusShot.sln --configuration Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test FokusShot.sln --configuration Release --no-build --verbosity normal

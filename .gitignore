@@ -1,0 +1,23 @@
+# .NET build & test outputs
+[Bb]in/
+[Oo]bj/
+TestResults/
+*.trx
+*.coverage
+*.log
+
+# Local release artifacts and working files
+artifacts/
+local/
+src/FokusShot/Assets/ocr/
+
+# IDE & user settings
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Windows OS junk
+Thumbs.db
+Desktop.ini

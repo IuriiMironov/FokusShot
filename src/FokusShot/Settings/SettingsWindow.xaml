@@ -1,0 +1,709 @@
+<Window x:Class="FokusShot.Settings.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource Settings_WindowTitle}"
+        Width="740"
+        Height="620"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="#FF18181D"
+        Foreground="#F2FFFFFF"
+        FontFamily="Segoe UI"
+        Closed="Window_Closed">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#E6FFFFFF" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#E6FFFFFF" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="SectionCard" TargetType="Border">
+            <Setter Property="Background" Value="#FF222229" />
+            <Setter Property="BorderBrush" Value="#26FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+        <Style x:Key="HotkeyBtn" TargetType="Button">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinWidth" Value="135" />
+            <Setter Property="Background" Value="#FF2D2D36" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderBrush" Value="#44FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="10,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF383844" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SidebarNavItem" TargetType="RadioButton">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Foreground" Value="#CCFFFFFF" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd"
+                                Background="Transparent"
+                                CornerRadius="6"
+                                Padding="10,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="Pill"
+                                        Width="3"
+                                        Height="16"
+                                        CornerRadius="1.5"
+                                        Background="#FF0099FF"
+                                        Margin="0,0,9,0"
+                                        Visibility="Collapsed"
+                                        VerticalAlignment="Center" />
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#260099FF" />
+                                <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
+                                <Setter Property="Foreground" Value="#FFFFFFFF" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="{DynamicResource Settings_Header}" FontSize="17.5" FontWeight="SemiBold" Margin="0,0,0,12" />
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Sidebar -->
+            <Border Grid.Column="0"
+                    Background="#FF1D1D24"
+                    BorderBrush="#24FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="6"
+                    VerticalAlignment="Stretch">
+                <StackPanel>
+                    <RadioButton x:Name="NavGeneral"
+                                 GroupName="SettingsNav"
+                                 Tag="General"
+                                 Content="{DynamicResource Settings_Nav_General}"
+                                 Style="{StaticResource SidebarNavItem}"
+                                 IsChecked="True"
+                                 Checked="NavSection_Checked" />
+                    <RadioButton x:Name="NavLiveDraw"
+                                 GroupName="SettingsNav"
+                                 Tag="LiveDraw"
+                                 Content="{DynamicResource Settings_Nav_LiveDraw}"
+                                 Style="{StaticResource SidebarNavItem}"
+                                 Checked="NavSection_Checked" />
+                    <RadioButton x:Name="NavEditor"
+                                 GroupName="SettingsNav"
+                                 Tag="Editor"
+                                 Content="{DynamicResource Settings_Nav_Editor}"
+                                 Style="{StaticResource SidebarNavItem}"
+                                 Checked="NavSection_Checked" />
+                    <RadioButton x:Name="NavStamps"
+                                 GroupName="SettingsNav"
+                                 Tag="Stamps"
+                                 Content="{DynamicResource Settings_Nav_Stamps}"
+                                 Style="{StaticResource SidebarNavItem}"
+                                 Checked="NavSection_Checked" />
+                    <RadioButton x:Name="NavTranslation"
+                                 GroupName="SettingsNav"
+                                 Tag="Translation"
+                                 Content="{DynamicResource Settings_Nav_Translation}"
+                                 Style="{StaticResource SidebarNavItem}"
+                                 Checked="NavSection_Checked" />
+
+                    <Border Height="1" Background="#1EFFFFFF" Margin="8,6,8,8" />
+
+                    <RadioButton x:Name="NavAbout"
+                                 GroupName="SettingsNav"
+                                 Tag="About"
+                                 Content="{DynamicResource Settings_Nav_About}"
+                                 Style="{StaticResource SidebarNavItem}"
+                                 Checked="NavSection_Checked" />
+                    <RadioButton x:Name="NavSupport"
+                                 GroupName="SettingsNav"
+                                 Tag="Support"
+                                 Content="{DynamicResource Settings_Nav_Support}"
+                                 Style="{StaticResource SidebarNavItem}"
+                                 Checked="NavSection_Checked" />
+                </StackPanel>
+            </Border>
+
+            <!-- Right Settings Content -->
+            <ScrollViewer x:Name="RightContentScroll"
+                          Grid.Column="1"
+                          Margin="12,0,0,0"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Padding="0,0,4,0">
+                <Grid VerticalAlignment="Top">
+                    <!-- 1. General & Hotkeys -->
+                    <Border x:Name="SectionGeneral" Style="{StaticResource SectionCard}" Visibility="Visible">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Settings_Lang_Header}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FF4FB6FF" Margin="0,0,0,8" />
+
+                            <Grid Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="225" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Lang_Label}" />
+                                <ComboBox x:Name="ComboUiLanguage"
+                                          Grid.Column="1"
+                                          Height="28"
+                                          Padding="8,4"
+                                          SelectionChanged="UiLanguage_SelectionChanged">
+                                    <ComboBoxItem Content="{DynamicResource Settings_Lang_System}" Tag="System" />
+                                    <ComboBoxItem Content="Русский" Tag="Russian" />
+                                    <ComboBoxItem Content="English" Tag="English" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Border Height="1" Background="#1EFFFFFF" Margin="0,12,0,10" />
+
+                            <TextBlock Text="{DynamicResource Settings_Hotkeys_Header}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FF4FB6FF" Margin="0,0,0,8" />
+
+                            <Grid Margin="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Hotkey_Capture}" />
+                                <Button x:Name="BtnCaptureHotkey" Grid.Column="1" Style="{StaticResource HotkeyBtn}" Click="CaptureHotkey_Click" PreviewKeyDown="HotkeyButton_PreviewKeyDown" LostKeyboardFocus="HotkeyButton_LostKeyboardFocus" />
+                            </Grid>
+
+                            <Grid Margin="0,6,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Hotkey_Translate}" />
+                                <Button x:Name="BtnTranslateHotkey" Grid.Column="1" Style="{StaticResource HotkeyBtn}" Click="TranslateHotkey_Click" PreviewKeyDown="HotkeyButton_PreviewKeyDown" LostKeyboardFocus="HotkeyButton_LostKeyboardFocus" />
+                            </Grid>
+
+                            <Grid Margin="0,6,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Hotkey_LiveDraw}" />
+                                <Button x:Name="BtnLiveDrawHotkey" Grid.Column="1" Style="{StaticResource HotkeyBtn}" Click="LiveDrawHotkey_Click" PreviewKeyDown="HotkeyButton_PreviewKeyDown" LostKeyboardFocus="HotkeyButton_LostKeyboardFocus" />
+                            </Grid>
+
+                            <Grid Margin="0,6,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Hotkey_ClickThrough}" />
+                                <Button x:Name="BtnClickThroughHotkey" Grid.Column="1" Style="{StaticResource HotkeyBtn}" Click="ClickThroughHotkey_Click" PreviewKeyDown="HotkeyButton_PreviewKeyDown" LostKeyboardFocus="HotkeyButton_LostKeyboardFocus" />
+                            </Grid>
+
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Settings_Hotkey_Rotate}" />
+                                    <TextBlock Text="{DynamicResource Settings_Hotkey_RotateHint}" FontSize="11" Foreground="#88FFFFFF" Margin="0,1,0,0" />
+                                </StackPanel>
+                                <Button x:Name="BtnRotateHotkey" Grid.Column="1" Style="{StaticResource HotkeyBtn}" Click="RotateHotkey_Click" PreviewKeyDown="HotkeyButton_PreviewKeyDown" LostKeyboardFocus="HotkeyButton_LostKeyboardFocus" />
+                            </Grid>
+
+                            <TextBlock Text="{DynamicResource Settings_Hotkey_Help}" FontSize="11" Foreground="#88FFFFFF" Margin="0,8,0,0" />
+
+                            <Border Height="1" Background="#1EFFFFFF" Margin="0,12,0,10" />
+
+                            <TextBlock Text="{DynamicResource Settings_System_Header}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FF4FB6FF" Margin="0,0,0,8" />
+                            <CheckBox x:Name="ChkAutostart" Content="{DynamicResource Settings_Autostart}" />
+                            <CheckBox x:Name="ChkAutoCheckUpdates" Content="{DynamicResource Settings_AutoCheckUpdates}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 2. Translation -->
+                    <Border x:Name="SectionTranslation" Style="{StaticResource SectionCard}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Settings_Trans_Header}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FF4FB6FF" Margin="0,0,0,8" />
+
+                            <Grid Margin="0,2,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="225" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Trans_DisplayMode}" />
+                                <ComboBox x:Name="ComboTranslateMode" Grid.Column="1" Height="28" Padding="8,4">
+                                    <ComboBoxItem Content="{DynamicResource Settings_Trans_ModeLens}" Tag="LensOverlay" />
+                                    <ComboBoxItem Content="{DynamicResource Settings_Trans_ModeCard}" Tag="SimpleCard" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Grid Margin="0,2,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="225" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Trans_TargetLang}" />
+                                <ComboBox x:Name="ComboTranslateTargetLang" Grid.Column="1" Height="28" Padding="8,4" />
+                            </Grid>
+
+                            <Grid Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="225" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Trans_OcrLang}" />
+                                <ComboBox x:Name="ComboTranslateOcrLang" Grid.Column="1" Height="28" Padding="8,4" />
+                            </Grid>
+
+                            <Border Height="1" Background="#1EFFFFFF" Margin="0,12,0,10" />
+
+                            <Grid Margin="0,0,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="225" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Trans_Primary}" />
+                                <ComboBox x:Name="ComboPrimaryTranslator"
+                                          Grid.Column="1"
+                                          Height="28"
+                                          Padding="8,4"
+                                          SelectionChanged="PrimaryTranslator_SelectionChanged">
+                                    <ComboBoxItem Content="{DynamicResource Settings_Trans_ProviderGoogle}" Tag="Google" />
+                                    <ComboBoxItem Content="{DynamicResource Settings_Trans_ProviderOffline}" Tag="Offline" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="225" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Trans_Fallback}" />
+                                <ComboBox x:Name="ComboFallbackTranslator"
+                                          Grid.Column="1"
+                                          Height="28"
+                                          Padding="8,4"
+                                          SelectionChanged="FallbackTranslator_SelectionChanged" />
+                            </Grid>
+
+                            <Border Height="1" Background="#1EFFFFFF" Margin="0,12,0,10" />
+
+                            <TextBlock Text="{DynamicResource Settings_Trans_OfflineHeader}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="#FFE6F4FF"
+                                       Margin="0,0,0,8" />
+
+                            <Border x:Name="BasePackBanner"
+                                    Background="#1A0099FF"
+                                    BorderBrush="#4D0099FF"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="10,8"
+                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource Settings_Trans_BasePackTitle}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#FFFFFFFF" />
+                                        <TextBlock Text="{DynamicResource Settings_Trans_BasePackDesc}"
+                                                   FontSize="11"
+                                                   Foreground="#B8FFFFFF"
+                                                   Margin="0,1,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="BtnDownloadBasePack"
+                                            Grid.Column="1"
+                                            Content="{DynamicResource Settings_Trans_DownloadBasePack}"
+                                            Height="28"
+                                            Padding="12,0"
+                                            Background="#FF0099FF"
+                                            Foreground="White"
+                                            FontWeight="SemiBold"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            Click="DownloadBasePack_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="#FF29AAFF" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsEnabled" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <StackPanel x:Name="PanelOfflineModels" />
+
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="ComboExtraOfflinePair"
+                                          Height="28"
+                                          Padding="8,4"
+                                          Margin="0,0,8,0" />
+                                <Button x:Name="BtnDownloadExtraPair"
+                                        Grid.Column="1"
+                                        Content="{DynamicResource Settings_Trans_AddPair}"
+                                        Style="{StaticResource HotkeyBtn}"
+                                        MinWidth="112"
+                                        Height="28"
+                                        Click="DownloadExtraPair_Click" />
+                            </Grid>
+
+                            <TextBlock x:Name="TxtOfflineStatus"
+                                       FontSize="11"
+                                       Foreground="#99FFFFFF"
+                                       TextWrapping="Wrap"
+                                       Margin="0,8,0,0"
+                                       Text="{DynamicResource Settings_Trans_DefaultOfflineStatus}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 3. Stamp Category Order -->
+                    <Border x:Name="SectionStamps" Style="{StaticResource SectionCard}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Settings_Stamps_Header}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FF4FB6FF" Margin="0,0,0,10" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <ListBox x:Name="ListStampCategoryOrder"
+                                         Background="#FF1B1B22"
+                                         Foreground="#F0FFFFFF"
+                                         BorderBrush="#33FFFFFF"
+                                         BorderThickness="1"
+                                         Height="140"
+                                         Padding="2"
+                                         SelectionChanged="StampOrder_SelectionChanged" />
+
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <Button x:Name="BtnStampOrderUp"
+                                            Content="▲"
+                                            Style="{StaticResource HotkeyBtn}"
+                                            MinWidth="38"
+                                            Width="38"
+                                            Height="30"
+                                            Margin="0,0,0,6"
+                                            ToolTip="{DynamicResource Settings_Stamps_MoveUp}"
+                                            Click="StampOrderUp_Click" />
+                                    <Button x:Name="BtnStampOrderDown"
+                                            Content="▼"
+                                            Style="{StaticResource HotkeyBtn}"
+                                            MinWidth="38"
+                                            Width="38"
+                                            Height="30"
+                                            ToolTip="{DynamicResource Settings_Stamps_MoveDown}"
+                                            Click="StampOrderDown_Click" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="{DynamicResource Settings_Stamps_Hint}" FontSize="11" Foreground="#88FFFFFF" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 4. Live Draw -->
+                    <Border x:Name="SectionLiveDraw" Style="{StaticResource SectionCard}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Settings_LiveDraw_Header}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FF4FB6FF" Margin="0,0,0,10" />
+
+                            <Grid Margin="0,2,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="230" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_LiveDraw_InitialTool}" />
+                                <ComboBox x:Name="ComboLiveDrawTool" Grid.Column="1" Height="28" Padding="8,4" />
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_LiveDraw_LaserColor}" />
+                                <Button x:Name="BtnLaserColor" Grid.Column="1" Style="{StaticResource HotkeyBtn}" MinWidth="115" Click="LaserColor_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="14" Height="14" CornerRadius="7" BorderBrush="#88FFFFFF" BorderThickness="1" Margin="0,0,8,0" ClipToBounds="True">
+                                            <Border.Background>
+                                                <DrawingBrush TileMode="Tile" Viewport="0,0,6,6" ViewportUnits="Absolute">
+                                                    <DrawingBrush.Drawing>
+                                                        <DrawingGroup>
+                                                            <GeometryDrawing Brush="#FF2A2A34">
+                                                                <GeometryDrawing.Geometry>
+                                                                    <RectangleGeometry Rect="0,0,6,6" />
+                                                                </GeometryDrawing.Geometry>
+                                                            </GeometryDrawing>
+                                                            <GeometryDrawing Brush="#FF4A4A58">
+                                                                <GeometryDrawing.Geometry>
+                                                                    <GeometryGroup>
+                                                                        <RectangleGeometry Rect="0,0,3,3" />
+                                                                        <RectangleGeometry Rect="3,3,3,3" />
+                                                                    </GeometryGroup>
+                                                                </GeometryDrawing.Geometry>
+                                                            </GeometryDrawing>
+                                                        </DrawingGroup>
+                                                    </DrawingBrush.Drawing>
+                                                </DrawingBrush>
+                                            </Border.Background>
+                                            <Border x:Name="LaserColorSwatch" CornerRadius="6" />
+                                        </Border>
+                                        <TextBlock Text="{DynamicResource Settings_Choose}" FontSize="12" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 5. Editor & Blur -->
+                    <Border x:Name="SectionEditor" Style="{StaticResource SectionCard}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Settings_Editor_Header}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FF4FB6FF" Margin="0,0,0,10" />
+
+                            <Grid Margin="0,2,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="190" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Editor_BlurStyle}" />
+                                <ComboBox x:Name="ComboBlurStyle" Grid.Column="1" Height="28" Padding="8,4">
+                                    <ComboBoxItem Content="{DynamicResource Settings_Editor_BlurPixelate}" Tag="Pixelate" />
+                                    <ComboBoxItem Content="{DynamicResource Settings_Editor_BlurSoft}" Tag="SoftBlur" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Grid Margin="0,2,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="155" />
+                                    <ColumnDefinition Width="35" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Settings_Editor_BlurStrength}" />
+                                <Slider x:Name="SliderBlurStrength" Grid.Column="1" Minimum="4" Maximum="28" TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="SliderBlurStrength_ValueChanged" />
+                                <TextBlock x:Name="TxtBlurStrength" Grid.Column="2" HorizontalAlignment="Right" FontFamily="Consolas" />
+                            </Grid>
+
+                            <CheckBox x:Name="ChkRememberStyle" Content="{DynamicResource Settings_Editor_RememberStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 6. About -->
+                    <Border x:Name="SectionAbout" Style="{StaticResource SectionCard}" Visibility="Collapsed">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Width="42" Height="42" CornerRadius="10" Background="#FF1C1E26" BorderBrush="#33FFFFFF" BorderThickness="1" Margin="0,0,12,0">
+                                    <Grid Width="26" Height="26">
+                                        <Path Data="M3,9 L3,3 L9,3 M17,3 L23,3 L23,9 M3,17 L3,23 L9,23 M17,23 L23,23 L23,17"
+                                              Stroke="#FF0099FF"
+                                              StrokeThickness="2.2"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round" />
+                                        <Ellipse Width="7" Height="7" Fill="#FFFF3B30" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtAboutAppVersion" Text="FokusShot v1.0.0" FontSize="17" FontWeight="SemiBold" Foreground="White" />
+                                    <TextBlock Text="{DynamicResource About_SubtitleExtended}" FontSize="12" Foreground="#B0FFFFFF" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border Height="1" Background="#1EFFFFFF" Margin="0,0,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource About_AuthorLabel}" FontSize="11.5" Foreground="#90FFFFFF" />
+                                    <TextBlock Text="{DynamicResource About_AuthorName}" FontSize="13.5" FontWeight="SemiBold" Foreground="White" Margin="0,2,0,3" />
+                                    <TextBlock FontSize="12.5">
+                                        <Hyperlink NavigateUri="mailto:IuriiMironov@proton.me"
+                                                   RequestNavigate="AboutMailLink_RequestNavigate"
+                                                   Foreground="#FF4FB6FF"
+                                                   TextDecorations="None">
+                                            <Run Text="IuriiMironov@proton.me" />
+                                        </Hyperlink>
+                                    </TextBlock>
+                                </StackPanel>
+                                <Button x:Name="BtnAboutCopyEmail"
+                                        Grid.Column="1"
+                                        Content="{DynamicResource About_Copy}"
+                                        Style="{StaticResource HotkeyBtn}"
+                                        MinWidth="105"
+                                        VerticalAlignment="Center"
+                                        FontSize="11.5"
+                                        Click="AboutCopyEmail_Click" />
+                            </Grid>
+
+                            <Border Height="1" Background="#1EFFFFFF" Margin="0,12,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="TxtAboutUpdateStatus"
+                                           FontSize="12"
+                                           Foreground="#B0FFFFFF"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,10,0" />
+                                <Button x:Name="BtnAboutCheckUpdates"
+                                        Grid.Column="1"
+                                        Content="{DynamicResource Update_Btn_Check}"
+                                        Style="{StaticResource HotkeyBtn}"
+                                        MinWidth="140"
+                                        VerticalAlignment="Center"
+                                        FontSize="11.5"
+                                        Click="AboutCheckUpdates_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 7. Support -->
+                    <Border x:Name="SectionSupport" Style="{StaticResource SectionCard}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Support_Header}"
+                                       FontSize="13.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#FF4FB6FF"
+                                       Margin="0,0,0,8" />
+
+                            <TextBlock Text="{DynamicResource Support_Description}"
+                                       FontSize="12.5"
+                                       Foreground="#D6FFFFFF"
+                                       TextWrapping="Wrap"
+                                       LineHeight="19"
+                                       Margin="0,0,0,14" />
+
+                            <Button Style="{StaticResource BoostyPrimaryButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    ToolTip="{DynamicResource Support_BoostyTooltip}"
+                                    Click="SupportBoosty_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource BoostyLogoGeometry}"
+                                          Width="16"
+                                          Height="16"
+                                          Stretch="Uniform"
+                                          Fill="White"
+                                          Margin="0,0,8,0"
+                                          VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource Support_BoostyButton}"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="White"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <TextBlock Text="{DynamicResource Support_PaymentHint}"
+                                       FontSize="11"
+                                       Foreground="#88FFFFFF"
+                                       TextWrapping="Wrap"
+                                       Margin="0,10,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Error & Buttons -->
+        <StackPanel Grid.Row="2" Margin="0,10,0,0">
+            <TextBlock x:Name="TxtError"
+                       Foreground="#FFFF6961"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed"
+                       Margin="0,0,0,8" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Content="{DynamicResource Settings_Btn_Reset}" Style="{StaticResource HotkeyBtn}" MinWidth="95" Click="Reset_Click" />
+                <Button Grid.Column="2" Content="{DynamicResource Settings_Btn_Cancel}" Style="{StaticResource HotkeyBtn}" MinWidth="95" Margin="0,0,8,0" Click="Cancel_Click" />
+                <Button Grid.Column="3" Content="{DynamicResource Settings_Btn_Save}" Height="30" MinWidth="105" Padding="14,0" Background="#FF0099FF" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" Click="Save_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Window>

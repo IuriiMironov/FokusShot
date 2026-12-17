@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build (e.g. 1.1.0). Leave empty to read from FokusShot.csproj.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          $iscc = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
+          if (-not $iscc -and (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          }
+          if (-not $iscc) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Resolve release version
+        id: version
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          $refType = $env:REF_TYPE
+          $refName = ([string]$env:REF_NAME).Trim()
+          $inputVersion = ([string]$env:INPUT_VERSION).Trim()
+
+          [xml]$csproj = Get-Content -Path 'src/FokusShot/FokusShot.csproj' -Raw -Encoding UTF8
+          $csprojVersion = ($csproj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1).Trim()
+
+          if ($refType -eq 'tag') {
+            if ($refName -match '^v(.+)$') {
+              $ver = $Matches[1]
+            } else {
+              $ver = $refName
+            }
+            $tag = $refName
+          } elseif (-not [string]::IsNullOrWhiteSpace($inputVersion)) {
+            $ver = $inputVersion -replace '^[vV]', ''
+            $tag = "v$ver"
+          } else {
+            $ver = $csprojVersion
+            $tag = "v$ver"
+          }
+
+          if ($ver -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z\.-]+)?$') {
+            throw "Invalid version format: '$ver'. Expected SemVer like 1.1.0."
+          }
+
+          Write-Host "Resolved version: $ver (tag: $tag, csproj: $csprojVersion)"
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Fetch PP-OCRv5 ONNX models
+        shell: pwsh
+        run: ./scripts/fetch-ocr-models.ps1
+
+      - name: Restore dependencies
+        run: dotnet restore FokusShot.sln
+
+      - name: Build (Release)
+        run: dotnet build FokusShot.sln --configuration Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test FokusShot.sln --configuration Release --no-build --verbosity normal
+
+      - name: Build Setup.exe and portable.zip
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/publish.ps1 -Version $env:RELEASE_VERSION -Variant All
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FokusShot-v${{ steps.version.outputs.version }}-win-x64
+          path: |
+            artifacts/release/FokusShot-v${{ steps.version.outputs.version }}-win-x64-Setup.exe
+            artifacts/release/FokusShot-v${{ steps.version.outputs.version }}-win-x64-portable.zip
+            artifacts/release/SHA256SUMS.txt
+
+      - name: Create Draft GitHub Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $ver = $env:RELEASE_VERSION
+          $setup = "artifacts/release/FokusShot-v$ver-win-x64-Setup.exe"
+          $portable = "artifacts/release/FokusShot-v$ver-win-x64-portable.zip"
+          $sums = "artifacts/release/SHA256SUMS.txt"
+
+          $existing = gh release view $tag --json url 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $setup $portable $sums --clobber
+          } else {
+            gh release create $tag $setup $portable $sums `
+              --draft `
+              --title "FokusShot v$ver" `
+              --generate-notes
+          }

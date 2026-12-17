@@ -1,0 +1,105 @@
+<UserControl x:Class="FokusShot.Controls.StampPickerPopup"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="416"
+             SnapsToDevicePixels="True"
+             UseLayoutRounding="True">
+    <UserControl.Resources>
+        <Style x:Key="CategoryTabStyle" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,4,4" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Foreground" Value="#CCFFFFFF" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="#16FFFFFF" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#28FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF0099FF" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="#F51B1B21"
+            BorderBrush="#40FFFFFF"
+            BorderThickness="1"
+            CornerRadius="10"
+            Padding="10">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.65" Color="Black" />
+        </Border.Effect>
+
+        <StackPanel>
+            <!-- Category tabs -->
+            <WrapPanel x:Name="CategoryTabsPanel" Orientation="Horizontal" Margin="0,0,0,4" />
+
+            <!-- Recent stamps -->
+            <StackPanel x:Name="RecentSection" Visibility="Collapsed" Margin="0,0,0,8">
+                <TextBlock Text="{DynamicResource StampPopup_Recent}" FontSize="10.5" Foreground="#88FFFFFF" Margin="2,0,0,4" />
+                <WrapPanel x:Name="RecentPanel" Orientation="Horizontal" />
+                <Border Height="1" Background="#20FFFFFF" Margin="0,6,0,0" />
+            </StackPanel>
+
+            <!-- Stamps grid -->
+            <ScrollViewer MaxHeight="270" Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <WrapPanel x:Name="StampsPanel" Orientation="Horizontal" />
+            </ScrollViewer>
+
+            <!-- Bottom controls -->
+            <Border BorderBrush="#24FFFFFF" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <CheckBox x:Name="ChkBackdrop"
+                              Content="{DynamicResource StampPopup_Backdrop}"
+                              Foreground="#D8FFFFFF"
+                              FontSize="11.5"
+                              VerticalContentAlignment="Center"
+                              Focusable="False"
+                              Checked="Backdrop_Changed"
+                              Unchecked="Backdrop_Changed" />
+                    <Button x:Name="BtnRotate"
+                            Grid.Column="1"
+                            Height="26"
+                            Padding="9,0"
+                            Background="#24FFFFFF"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Focusable="False"
+                            Click="Rotate_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#38FFFFFF" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <TextBlock x:Name="TxtRotateLabel" Text="↻ 45° (0°)" FontSize="11.5" />
+                    </Button>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

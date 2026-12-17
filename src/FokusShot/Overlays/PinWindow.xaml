@@ -1,0 +1,60 @@
+<Window x:Class="FokusShot.Overlays.PinWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="Manual"
+        KeyDown="Window_KeyDown"
+        MouseWheel="Window_MouseWheel"
+        MouseDoubleClick="Window_MouseDoubleClick">
+    <Grid Margin="10">
+        <Border x:Name="FrameBorder"
+                BorderBrush="#88FFFFFF"
+                BorderThickness="1.5"
+                CornerRadius="3"
+                Background="#FF111114"
+                Cursor="SizeAll"
+                MouseLeftButtonDown="FrameBorder_MouseLeftButtonDown"
+                MouseMove="FrameBorder_MouseMove"
+                MouseLeftButtonUp="FrameBorder_MouseLeftButtonUp"
+                LostMouseCapture="FrameBorder_LostMouseCapture">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.55" Color="Black" />
+            </Border.Effect>
+            <Border.ContextMenu>
+                <ContextMenu Opened="PinContextMenu_Opened">
+                    <MenuItem Header="{DynamicResource Pin_Copy}" Click="MenuCopy_Click" />
+                    <MenuItem Header="{DynamicResource Pin_SaveAs}" Click="MenuSave_Click" />
+                    <Separator />
+                    <MenuItem x:Name="ZoomMenu" Header="100%">
+                        <MenuItem Header="{DynamicResource Pin_ZoomIn}" InputGestureText="+" Click="MenuZoomIn_Click" />
+                        <MenuItem Header="{DynamicResource Pin_ZoomOut}" InputGestureText="-" Click="MenuZoomOut_Click" />
+                        <Separator />
+                        <MenuItem Header="25%" Tag="0.25" Click="MenuZoomPreset_Click" />
+                        <MenuItem Header="50%" Tag="0.50" Click="MenuZoomPreset_Click" />
+                        <MenuItem Header="75%" Tag="0.75" Click="MenuZoomPreset_Click" />
+                        <MenuItem Header="100%" Tag="1.00" InputGestureText="0" Click="MenuZoomPreset_Click" />
+                        <MenuItem Header="125%" Tag="1.25" Click="MenuZoomPreset_Click" />
+                        <MenuItem Header="150%" Tag="1.50" Click="MenuZoomPreset_Click" />
+                        <MenuItem Header="200%" Tag="2.00" Click="MenuZoomPreset_Click" />
+                        <MenuItem Header="300%" Tag="3.00" Click="MenuZoomPreset_Click" />
+                    </MenuItem>
+                    <MenuItem Header="{DynamicResource Pin_Opacity}">
+                        <MenuItem Header="100%" Click="MenuOpacity100_Click" />
+                        <MenuItem Header="75%" Click="MenuOpacity75_Click" />
+                        <MenuItem Header="50%" Click="MenuOpacity50_Click" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="{DynamicResource Pin_Close}" Click="MenuClose_Click" />
+                </ContextMenu>
+            </Border.ContextMenu>
+            <Image x:Name="PinnedImage"
+                   Stretch="Fill"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,296 @@
+<UserControl x:Class="FokusShot.Controls.FloatingToolbar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:FokusShot.Controls"
+             SnapsToDevicePixels="True"
+             UseLayoutRounding="True">
+    <Border x:Name="RootBorder"
+            Background="{StaticResource PanelBackgroundBrush}"
+            BorderBrush="{StaticResource PanelBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="10"
+            Padding="7,5">
+        <Border.LayoutTransform>
+            <ScaleTransform x:Name="ToolbarScaleTransform" ScaleX="1" ScaleY="1" />
+        </Border.LayoutTransform>
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.55" Color="Black" />
+        </Border.Effect>
+
+        <Grid>
+            <StackPanel x:Name="RowsStackPanel" Orientation="Vertical">
+                <Grid x:Name="Row1Panel" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" MinWidth="6" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel x:Name="ToolsGroup" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Drag Grip -->
+                        <Border x:Name="DragGrip"
+                                Width="16"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Background="Transparent"
+                                Cursor="SizeAll"
+                                ToolTip="{DynamicResource Toolbar_DragPanel}">
+                            <Path Data="M4,5 A1.3,1.3 0 1 1 6.6,5 A1.3,1.3 0 1 1 4,5 M10,5 A1.3,1.3 0 1 1 12.6,5 A1.3,1.3 0 1 1 10,5 M4,13 A1.3,1.3 0 1 1 6.6,13 A1.3,1.3 0 1 1 4,13 M10,13 A1.3,1.3 0 1 1 12.6,13 A1.3,1.3 0 1 1 10,13 M4,21 A1.3,1.3 0 1 1 6.6,21 A1.3,1.3 0 1 1 4,21 M10,21 A1.3,1.3 0 1 1 12.6,21 A1.3,1.3 0 1 1 10,21"
+                                  Fill="#88FFFFFF"
+                                  Stretch="None" />
+                        </Border>
+
+            <!-- Laser Pointer (LiveDraw only) -->
+            <ToggleButton x:Name="BtnLaser"
+                          Visibility="Collapsed"
+                          Style="{StaticResource ToolIconButtonStyle}"
+                          Tag="LaserPointer"
+                          ToolTip="{DynamicResource Toolbar_LaserTip}"
+                          Click="ToolButton_Click">
+                <Grid Width="18" Height="18">
+                    <Ellipse Width="12" Height="12" Stroke="#FF453A" StrokeThickness="1.8" Opacity="0.7" />
+                    <Ellipse Width="5" Height="5" Fill="#FFFF5555" />
+                    <Path Data="M2,16 L7,11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Grid>
+            </ToggleButton>
+
+            <!-- Annotation Tools -->
+            <ToggleButton x:Name="BtnSelect" Style="{StaticResource ToolIconButtonStyle}" Tag="Select" ToolTip="{DynamicResource Toolbar_SelectTip}" Click="ToolButton_Click">
+                <Path Data="M4,2 L4,16 L8,12.5 L11,17 L13,16 L10,11.5 L15,11.5 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnPencil" Style="{StaticResource ToolIconButtonStyle}" Tag="Pencil" ToolTip="{DynamicResource Toolbar_PencilTip}" Click="ToolButton_Click">
+                <Path Data="M3,15 L4,11 L13,2 L16,5 L7,14 Z M11.5,3.5 L14.5,6.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.7" StrokeLineJoin="Round" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnHighlighter" Style="{StaticResource ToolIconButtonStyle}" Tag="Highlighter" ToolTip="{DynamicResource Toolbar_HighlighterTip}" Click="ToolButton_Click">
+                <Path Data="M3,15 L14,15 M5,12 L12,3 L16,7 L9,14 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnLine" Style="{StaticResource ToolIconButtonStyle}" Tag="Line" ToolTip="{DynamicResource Toolbar_LineTip}" Click="ToolButton_Click">
+                <Path Data="M3,15 L15,3" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnArrow" Style="{StaticResource ToolIconButtonStyle}" Tag="Arrow" ToolTip="{DynamicResource Toolbar_ArrowTip}" Click="ToolButton_Click">
+                <Path Data="M3,15 L15,3 M9,3 L15,3 L15,9" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnRectangle" Style="{StaticResource ToolIconButtonStyle}" Tag="Rectangle" ToolTip="{DynamicResource Toolbar_RectangleTip}" Click="ToolButton_Click">
+                <Rectangle Width="13" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.9" RadiusX="1.5" RadiusY="1.5" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnEllipse" Style="{StaticResource ToolIconButtonStyle}" Tag="Ellipse" ToolTip="{DynamicResource Toolbar_EllipseTip}" Click="ToolButton_Click">
+                <Ellipse Width="14" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.9" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnText" Style="{StaticResource ToolIconButtonStyle}" Tag="Text" ToolTip="{DynamicResource Toolbar_TextTip}" Click="ToolButton_Click">
+                <TextBlock Text="T" FontFamily="Georgia" FontWeight="Bold" FontSize="15" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnTextCallout" Style="{StaticResource ToolIconButtonStyle}" Tag="TextCallout" ToolTip="{DynamicResource Toolbar_TextCalloutTip}" Click="ToolButton_Click">
+                <Grid Width="18" Height="18">
+                    <Path Data="M2,16 L6,12 M2,16 L2,12.5 M2,16 L5.5,16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    <Border Width="11" Height="9" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,1,0" CornerRadius="2" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" BorderThickness="1.5">
+                        <TextBlock Text="T" FontSize="7.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                    </Border>
+                </Grid>
+            </ToggleButton>
+            <ToggleButton x:Name="BtnNumberBadge" Style="{StaticResource ToolIconButtonStyle}" Tag="NumberBadge" ToolTip="{DynamicResource Toolbar_NumberBadgeTip}" Click="ToolButton_Click">
+                <Grid Width="17" Height="17">
+                    <Ellipse Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.7" />
+                    <TextBlock x:Name="NextBadgeText" Text="1" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                </Grid>
+            </ToggleButton>
+            <Button x:Name="BtnResetBadge"
+                    Style="{StaticResource ActionIconButtonStyle}"
+                    Width="22"
+                    MinWidth="22"
+                    Padding="0"
+                    ToolTip="{DynamicResource Toolbar_ResetBadgeTip}"
+                    Click="ResetBadge_Click">
+                <TextBlock Text="↺1" FontSize="10" FontWeight="SemiBold" Foreground="#B8FFFFFF" />
+            </Button>
+            <ToggleButton x:Name="BtnBlur" Style="{StaticResource ToolIconButtonStyle}" Tag="Blur" ToolTip="{DynamicResource Toolbar_BlurTip}" Click="ToolButton_Click">
+                <Grid Width="14" Height="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition />
+                        <RowDefinition />
+                        <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <Rectangle Grid.Row="0" Grid.Column="0" Fill="#E6FFFFFF" />
+                    <Rectangle Grid.Row="0" Grid.Column="1" Fill="#66FFFFFF" />
+                    <Rectangle Grid.Row="0" Grid.Column="2" Fill="#E6FFFFFF" />
+                    <Rectangle Grid.Row="1" Grid.Column="0" Fill="#66FFFFFF" />
+                    <Rectangle Grid.Row="1" Grid.Column="1" Fill="#E6FFFFFF" />
+                    <Rectangle Grid.Row="1" Grid.Column="2" Fill="#66FFFFFF" />
+                    <Rectangle Grid.Row="2" Grid.Column="0" Fill="#E6FFFFFF" />
+                    <Rectangle Grid.Row="2" Grid.Column="1" Fill="#66FFFFFF" />
+                    <Rectangle Grid.Row="2" Grid.Column="2" Fill="#E6FFFFFF" />
+                </Grid>
+            </ToggleButton>
+            <ToggleButton x:Name="BtnStamp" Style="{StaticResource ToolIconButtonStyle}" Tag="Stamp" ToolTip="{DynamicResource Toolbar_StampTip}" Click="StampButton_Click">
+                <Grid Width="19" Height="18">
+                    <!-- Valve + stem icon -->
+                    <Path Data="M2,11 L14,5 L14,11 L2,5 Z M8,8 L8,2 M5,2 L11,2"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                          StrokeThickness="1.5"
+                          StrokeLineJoin="Round"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round" />
+                    <!-- Tiny dropdown arrow -->
+                    <Path Data="M14,14 L18,14 L16,17 Z"
+                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                </Grid>
+            </ToggleButton>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="SepAfterTools" Style="{StaticResource ToolbarSeparatorStyle}" />
+
+                        <StackPanel x:Name="HistoryGroup" Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Undo / Redo / Clear -->
+                            <Button x:Name="BtnUndo" Style="{StaticResource ActionIconButtonStyle}" ToolTip="{DynamicResource Toolbar_UndoTip}" Click="Undo_Click">
+                                <Path Data="M6,5 L2,9 L6,13 M3,9 L11,9 A4,4 0 0 1 11,17 L8,17" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="0,-2,0,0" />
+                            </Button>
+                            <Button x:Name="BtnRedo" Style="{StaticResource ActionIconButtonStyle}" ToolTip="{DynamicResource Toolbar_RedoTip}" Click="Redo_Click">
+                                <Path Data="M12,5 L16,9 L12,13 M15,9 L7,9 A4,4 0 0 0 7,17 L10,17" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="0,-2,0,0" />
+                            </Button>
+                            <Button x:Name="BtnClear" Style="{StaticResource ActionIconButtonStyle}" ToolTip="{DynamicResource Toolbar_ClearTip}" Click="Clear_Click">
+                                <Path Data="M4,5 L14,5 M7,5 L7,3 L11,3 L11,5 M5,5 L6,15 L12,15 L13,5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <Border x:Name="RowDivider"
+                        Height="1"
+                        Background="#20FFFFFF"
+                        Margin="2,4,2,4" />
+
+                <Grid x:Name="Row2Panel" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" MinWidth="6" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel x:Name="StyleGroup" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Colors -->
+            <StackPanel x:Name="ColorPanel" Orientation="Horizontal" VerticalAlignment="Center" />
+            <Button x:Name="BtnCustomColor"
+                    Style="{StaticResource ActionIconButtonStyle}"
+                    Width="26"
+                    MinWidth="26"
+                    Padding="0"
+                    ToolTip="{DynamicResource Toolbar_CustomColorTip}"
+                    Click="CustomColor_Click">
+                <Border x:Name="CustomColorRing"
+                        Width="20"
+                        Height="20"
+                        CornerRadius="10"
+                        BorderThickness="1.8"
+                        BorderBrush="Transparent"
+                        Padding="1.5">
+                    <Grid>
+                        <Ellipse Stroke="#CCFFFFFF" StrokeThickness="1.2">
+                            <Ellipse.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FF3B30" Offset="0" />
+                                    <GradientStop Color="#FFCC00" Offset="0.33" />
+                                    <GradientStop Color="#34C759" Offset="0.66" />
+                                    <GradientStop Color="#007AFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <Ellipse x:Name="CustomColorCenterDot"
+                                 Width="7"
+                                 Height="7"
+                                 Stroke="#DD000000"
+                                 StrokeThickness="0.8"
+                                 Visibility="Collapsed" />
+                    </Grid>
+                </Border>
+            </Button>
+
+            <Border Style="{StaticResource ToolbarSeparatorStyle}" />
+
+            <!-- Thickness presets -->
+            <StackPanel x:Name="ThicknessPanel" Orientation="Horizontal" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="SepAfterStyle" Style="{StaticResource ToolbarSeparatorStyle}" />
+
+                        <StackPanel x:Name="ActionsGroup" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Capture Actions -->
+            <StackPanel x:Name="CaptureActionsPanel" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnTranslate" Style="{StaticResource ActionIconButtonStyle}" ToolTip="{DynamicResource Toolbar_TranslateTip}" Click="Translate_Click">
+                    <TextBlock Text="А⇄A" FontSize="11" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
+                <Button x:Name="BtnPin" Style="{StaticResource ActionIconButtonStyle}" ToolTip="{DynamicResource Toolbar_PinTip}" Click="Pin_Click">
+                    <Path Data="M6,3 L12,3 L11,8 L14,10 L14,11.5 L9.7,11.5 L9.7,16.5 L8.3,16.5 L8.3,11.5 L4,11.5 L4,10 L7,8 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
+                <Button x:Name="BtnSave" Style="{StaticResource ActionIconButtonStyle}" ToolTip="{DynamicResource Toolbar_SaveTip}" Click="Save_Click">
+                    <Path Data="M3,3 L13,3 L15,5 L15,15 L3,15 Z M6,3 L6,7 L12,7 L12,3 M6,15 L6,10 L12,10 L12,15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeLineJoin="Round" />
+                </Button>
+                <Button x:Name="BtnCopy" Style="{StaticResource PrimaryActionButtonStyle}" ToolTip="{DynamicResource Toolbar_CopyTip}" Click="Copy_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M4,7 L7.5,10.5 L14,4" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,5,0" />
+                        <TextBlock Text="{DynamicResource Toolbar_CopyText}" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- LiveDraw Actions -->
+            <StackPanel x:Name="LiveDrawActionsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                <ToggleButton x:Name="BtnClickThrough"
+                              Height="30"
+                              Padding="8,0"
+                              Margin="1.5,0"
+                              Focusable="False"
+                              Cursor="Hand"
+                              Click="ClickThrough_Click">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="Bd" Background="#1EFFFFFF" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M4,2 L4,13 L7.5,10 L10,14.5 L11.5,13.7 L9,9.3 L13.5,9.3 Z" Fill="#E6FFFFFF" Margin="0,0,5,0" />
+                                    <TextBlock x:Name="Lbl" Text="{TemplateBinding Content}" FontSize="11.5" Foreground="#E6FFFFFF" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#32FFFFFF" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#FF9F0A" />
+                                    <Setter TargetName="Lbl" Property="Foreground" Value="#111111" />
+                                    <Setter TargetName="Lbl" Property="FontWeight" Value="SemiBold" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <Button x:Name="BtnLiveSnapshot" Style="{StaticResource ActionIconButtonStyle}" ToolTip="{DynamicResource Toolbar_LiveSnapshotTip}" Click="LiveSnapshot_Click">
+                    <Path Data="M3,5 L6,5 L7.2,3.2 L10.8,3.2 L12,5 L15,5 L15,14.5 L3,14.5 Z M9,7.2 A2.7,2.7 0 1 0 9.01,7.2" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeLineJoin="Round" />
+                </Button>
+            </StackPanel>
+
+            <!-- Cancel / Close -->
+            <Button x:Name="BtnCancel" Style="{StaticResource ActionIconButtonStyle}" ToolTip="{DynamicResource Toolbar_CloseTip}" Click="Cancel_Click">
+                <Path Data="M4,4 L14,14 M14,4 L4,14" Stroke="#FFFF6961" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <Popup x:Name="StampPopup"
+                   PlacementTarget="{Binding ElementName=BtnStamp}"
+                   Placement="Bottom"
+                   VerticalOffset="6"
+                   AllowsTransparency="True"
+                   PopupAnimation="Fade"
+                   StaysOpen="False">
+                <ctrl:StampPickerPopup x:Name="StampPicker" />
+            </Popup>
+        </Grid>
+    </Border>
+</UserControl>
