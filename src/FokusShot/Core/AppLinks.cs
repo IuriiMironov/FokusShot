@@ -32,7 +32,7 @@ public static class AppLinks
                 return clean;
         }
 
-        return assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+        return assembly.GetName().Version?.ToString(3) ?? "1.0.1";
     }
 
     public static bool IsAllowedExternalUrl(string? url)

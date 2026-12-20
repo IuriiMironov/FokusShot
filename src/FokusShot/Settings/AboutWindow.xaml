@@ -62,7 +62,7 @@
                 </Grid>
             </Border>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock x:Name="TxtAppVersion" Text="FokusShot v1.0.0" FontSize="17" FontWeight="SemiBold" Foreground="White" />
+                <TextBlock x:Name="TxtAppVersion" Text="FokusShot v1.0.1" FontSize="17" FontWeight="SemiBold" Foreground="White" />
                 <TextBlock Text="{DynamicResource About_Subtitle}" FontSize="12" Foreground="#B0FFFFFF" Margin="0,2,0,0" />
             </StackPanel>
         </StackPanel>

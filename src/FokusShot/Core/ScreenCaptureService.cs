@@ -138,6 +138,24 @@ public static class CoordinateMapper
         return GetPrimaryMonitorInfo();
     }
 
+    internal static MonitorDisplayInfo GetMonitorInfoFromHandle(IntPtr hMonitor, DpiScale? dpiOverride = null)
+    {
+        if (hMonitor != IntPtr.Zero && TryGetMonitorInfoFromHandle(hMonitor, dpiOverride, out var info))
+            return info;
+
+        var primary = GetPrimaryMonitorInfo();
+        if (dpiOverride is { } dpi)
+        {
+            return primary with
+            {
+                DpiScaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : primary.SafeDpiX,
+                DpiScaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : primary.SafeDpiY
+            };
+        }
+
+        return primary;
+    }
+
     private static bool TryGetMonitorInfoFromHandle(
         IntPtr hMonitor,
         DpiScale? dpiOverride,

@@ -1539,4 +1539,527 @@ public class WindowRegressionTests(WindowFixture ui)
                 availableSettings.Close();
             }
         });
+
+    [Fact]
+    public void TranslationWindow_WmDpiChangedAndLiveCrossMonitorDrag_PreservesSizeWithoutOscillation() =>
+        ui.Dispatcher.Invoke(() =>
+        {
+            var pixels = new byte[600 * 400 * 4];
+            var bmp = BitmapSource.Create(600, 400, 96, 96, PixelFormats.Bgra32, null, pixels, 600 * 4);
+            bmp.Freeze();
+
+            IntPtr prevDpiCtx = SetThreadDpiAwarenessContext(new IntPtr(-4)); // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+            TranslationWindow? win = null;
+            IntPtr bogusRectMem = Marshal.AllocHGlobal(Marshal.SizeOf<NativeMethods.RECT>());
+            try
+            {
+                var primary = CoordinateMapper.GetPrimaryMonitorInfo();
+                int startX = primary.WorkAreaPx.X + 120;
+                int startY = primary.WorkAreaPx.Y + 120;
+                var settings = new AppSettings
+                {
+                    TranslationDisplayMode = TranslationDisplayMode.LensOverlay,
+                    PrimaryTranslator = TranslatorProviderKind.Offline,
+                    FallbackTranslator = TranslatorProviderKind.None
+                };
+
+                win = new TranslationWindow(
+                    bmp,
+                    pixels,
+                    600,
+                    400,
+                    new Int32Rect(startX, startY, 600, 400),
+                    settings,
+                    _ => { })
+                {
+                    Opacity = 0,
+                    ShowActivated = false,
+                    ShowInTaskbar = false
+                };
+                win.Show();
+                win.CancelPendingTranslation();
+                ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                var hwnd = new WindowInteropHelper(win).Handle;
+                Assert.NotEqual(IntPtr.Zero, hwnd);
+
+                int dpiChangedCount = 0;
+                var observedSizes = new List<(int W, int H)>();
+                var source = HwndSource.FromHwnd(hwnd)!;
+                IntPtr MonitorHook(IntPtr h, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+                {
+                    if (msg == NativeMethods.WM_DPICHANGED)
+                        dpiChangedCount++;
+                    return IntPtr.Zero;
+                }
+                source.AddHook(MonitorHook);
+
+                try
+                {
+                    // 1. Non-dragging WM_DPICHANGED to 200% then 150% with bogus inflated SuggestedRects:
+                    //    must NOT flash to SuggestedRect sizes; must match deterministic layout size.
+                    var bogus200 = new NativeMethods.RECT
+                    {
+                        Left = startX,
+                        Top = startY,
+                        Right = startX + 1850,
+                        Bottom = startY + 1250
+                    };
+                    var expectedLayout200 = win.ComputeCurrentWindowDipLayout(
+                        CoordinateMapper.GetMonitorInfoFromHandle(
+                            NativeMethods.MonitorFromRect(ref bogus200, NativeMethods.MONITOR_DEFAULTTONEAREST),
+                            new DpiScale(2.0, 2.0)),
+                        2.0,
+                        2.0);
+                    var expected200 = TranslationWindow.ComputeWindowPhysicalSize(expectedLayout200, 2.0, 2.0);
+                    Marshal.StructureToPtr(bogus200, bogusRectMem, fDeleteOld: false);
+                    NativeMethods.SendMessage(hwnd, NativeMethods.WM_DPICHANGED, new IntPtr((192 << 16) | 192), bogusRectMem);
+                    ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                    Assert.True(NativeMethods.GetWindowRect(hwnd, out var after200));
+                    Assert.Equal(expected200.WidthPx, after200.Width);
+                    Assert.Equal(expected200.HeightPx, after200.Height);
+                    Assert.Equal(300.0, win.LensImage.Width, 2);
+                    Assert.Equal(200.0, win.LensImage.Height, 2);
+
+                    var bogus150 = new NativeMethods.RECT
+                    {
+                        Left = startX,
+                        Top = startY,
+                        Right = startX + 1450,
+                        Bottom = startY + 950
+                    };
+                    var expectedLayout150 = win.ComputeCurrentWindowDipLayout(
+                        CoordinateMapper.GetMonitorInfoFromHandle(
+                            NativeMethods.MonitorFromRect(ref bogus150, NativeMethods.MONITOR_DEFAULTTONEAREST),
+                            new DpiScale(1.5, 1.5)),
+                        1.5,
+                        1.5);
+                    var expected150 = TranslationWindow.ComputeWindowPhysicalSize(expectedLayout150, 1.5, 1.5);
+                    Marshal.StructureToPtr(bogus150, bogusRectMem, fDeleteOld: false);
+                    NativeMethods.SendMessage(hwnd, NativeMethods.WM_DPICHANGED, new IntPtr((144 << 16) | 144), bogusRectMem);
+                    ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                    Assert.True(NativeMethods.GetWindowRect(hwnd, out var after150));
+                    Assert.Equal(expected150.WidthPx, after150.Width);
+                    Assert.Equal(expected150.HeightPx, after150.Height);
+                    Assert.Equal(400.0, win.LensImage.Width, 2);
+                    Assert.Equal(400.0 / 1.5, win.LensImage.Height, 2);
+
+                    // 2. Active drag grabbed near top-right header (97% X, 4% Y) receiving WM_DPICHANGED to 100%
+                    //    with bogus shifted/shrunk SuggestedRect: must preserve physical center and target size.
+                    int grabX = after150.Left + (int)Math.Round(after150.Width * 0.97);
+                    int grabY = after150.Top + (int)Math.Round(after150.Height * 0.04);
+                    Assert.True(win.BeginDragAtPhysicalCursor(grabX, grabY, after150));
+                    double expectedCenterX = (after150.Left + after150.Right) / 2.0;
+                    double expectedCenterY = (after150.Top + after150.Bottom) / 2.0;
+
+                    var targetMon100 = CoordinateMapper.GetMonitorInfoFromHandle(
+                        NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST),
+                        new DpiScale(1.0, 1.0));
+                    var expectedLayout100 = win.ComputeCurrentWindowDipLayout(targetMon100, 1.0, 1.0);
+                    var expected100 = TranslationWindow.ComputeWindowPhysicalSize(expectedLayout100, 1.0, 1.0);
+
+                    var bogus100 = new NativeMethods.RECT
+                    {
+                        Left = after150.Left + 260,
+                        Top = after150.Top + 180,
+                        Right = after150.Left + 260 + 420,
+                        Bottom = after150.Top + 180 + 290
+                    };
+                    Marshal.StructureToPtr(bogus100, bogusRectMem, fDeleteOld: false);
+                    NativeMethods.SendMessage(hwnd, NativeMethods.WM_DPICHANGED, new IntPtr((96 << 16) | 96), bogusRectMem);
+                    ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                    Assert.True(NativeMethods.GetWindowRect(hwnd, out var after100));
+                    Assert.Equal(expected100.WidthPx, after100.Width);
+                    Assert.Equal(expected100.HeightPx, after100.Height);
+                    Assert.InRange(Math.Abs((after100.Left + after100.Right) / 2.0 - expectedCenterX), 0, 1.5);
+                    Assert.InRange(Math.Abs((after100.Top + after100.Bottom) / 2.0 - expectedCenterY), 0, 1.5);
+                    win.EndDrag();
+
+                    // 3. Text mode active drag receiving WM_DPICHANGED to 150% with bogus SuggestedRect:
+                    //    must keep DIP size cleanly scaled to 150% around physical center.
+                    win.RbTextMode.IsChecked = true;
+                    win.Width = 760;
+                    win.Height = 460;
+                    ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                    Assert.True(NativeMethods.GetWindowRect(hwnd, out var textBefore));
+                    double textCenterX = (textBefore.Left + textBefore.Right) / 2.0;
+                    double textCenterY = (textBefore.Top + textBefore.Bottom) / 2.0;
+                    Assert.True(win.BeginDragAtPhysicalCursor(
+                        textBefore.Left + (int)Math.Round(textBefore.Width * 0.5),
+                        textBefore.Top + 16,
+                        textBefore));
+
+                    var textTargetMon150 = CoordinateMapper.GetMonitorInfoFromHandle(
+                        NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST),
+                        new DpiScale(1.5, 1.5));
+                    var expectedTextLayout150 = win.ComputeCurrentWindowDipLayout(textTargetMon150, 1.5, 1.5);
+                    var expectedText150 = TranslationWindow.ComputeWindowPhysicalSize(expectedTextLayout150, 1.5, 1.5);
+
+                    var bogusText = new NativeMethods.RECT
+                    {
+                        Left = textBefore.Left - 240,
+                        Top = textBefore.Top - 120,
+                        Right = textBefore.Left - 240 + 500,
+                        Bottom = textBefore.Top - 120 + 300
+                    };
+                    Marshal.StructureToPtr(bogusText, bogusRectMem, fDeleteOld: false);
+                    NativeMethods.SendMessage(hwnd, NativeMethods.WM_DPICHANGED, new IntPtr((144 << 16) | 144), bogusRectMem);
+                    ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                    Assert.True(NativeMethods.GetWindowRect(hwnd, out var textAfter150));
+                    Assert.Equal(expectedText150.WidthPx, textAfter150.Width);
+                    Assert.Equal(expectedText150.HeightPx, textAfter150.Height);
+                    Assert.InRange(Math.Abs((textAfter150.Left + textAfter150.Right) / 2.0 - textCenterX), 0, 1.5);
+                    Assert.InRange(Math.Abs((textAfter150.Top + textAfter150.Bottom) / 2.0 - textCenterY), 0, 1.5);
+                    win.EndDrag();
+
+                    // Restore Lens mode for live sweep.
+                    win.RbLensMode.IsChecked = true;
+                    ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                    // 4. Live cross-monitor sweep across all real mixed-DPI monitor pairs on the host machine.
+                    var realMonitors = new List<(IntPtr Handle, MonitorDisplayInfo Info, uint DpiX, uint DpiY)>();
+                    NativeMethods.EnumDisplayMonitors(
+                        IntPtr.Zero,
+                        IntPtr.Zero,
+                        (IntPtr hMon, IntPtr _, ref NativeMethods.RECT rc, IntPtr _) =>
+                        {
+                            if (NativeMethods.GetDpiForMonitor(hMon, NativeMethods.MDT_EFFECTIVE_DPI, out uint dx, out uint dy) == 0)
+                            {
+                                var info = CoordinateMapper.GetMonitorInfoFromHandle(hMon, new DpiScale(dx / 96.0, dy / 96.0));
+                                realMonitors.Add((hMon, info, dx, dy));
+                            }
+                            return true;
+                        },
+                        IntPtr.Zero);
+
+                    foreach (bool textMode in new[] { false, true })
+                    {
+                        win.RbTextMode.IsChecked = textMode;
+                        win.RbLensMode.IsChecked = !textMode;
+                        if (textMode)
+                        {
+                            win.Width = 720;
+                            win.Height = 420;
+                        }
+                        ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                        foreach (var monA in realMonitors)
+                        {
+                            foreach (var monB in realMonitors)
+                            {
+                                if (monA.Handle == monB.Handle || (monA.DpiX == monB.DpiX && monA.DpiY == monB.DpiY))
+                                    continue;
+
+                                foreach (double grabXRatio in new[] { 0.03, 0.50, 0.97 })
+                                {
+                                    var layoutA = win.ComputeCurrentWindowDipLayout(monA.Info, monA.DpiX / 96.0, monA.DpiY / 96.0);
+                                    var sizeA = TranslationWindow.ComputeWindowPhysicalSize(layoutA, monA.DpiX / 96.0, monA.DpiY / 96.0);
+                                    int centerAX = monA.Info.MonitorBoundsPx.X + monA.Info.MonitorBoundsPx.Width / 2;
+                                    int centerAY = monA.Info.MonitorBoundsPx.Y + monA.Info.MonitorBoundsPx.Height / 2;
+                                    int centerBX = monB.Info.MonitorBoundsPx.X + monB.Info.MonitorBoundsPx.Width / 2;
+                                    int centerBY = monB.Info.MonitorBoundsPx.Y + monB.Info.MonitorBoundsPx.Height / 2;
+
+                                    var placeA = DpiDragHelper.ComputeCenteredPhysicalRect(centerAX, centerAY, sizeA.WidthPx, sizeA.HeightPx);
+                                    NativeMethods.SetWindowPos(
+                                        hwnd,
+                                        IntPtr.Zero,
+                                        placeA.X,
+                                        placeA.Y,
+                                        placeA.Width,
+                                        placeA.Height,
+                                        NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+                                    ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                                    Assert.True(NativeMethods.GetWindowRect(hwnd, out var startRect));
+                                    Assert.Equal(monA.Handle, NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST));
+
+                                    var validSizes = new HashSet<(int W, int H)>
+                                    {
+                                        (startRect.Width, startRect.Height),
+                                        TranslationWindow.ComputeWindowPhysicalSize(
+                                            win.ComputeCurrentWindowDipLayout(monB.Info, monB.DpiX / 96.0, monB.DpiY / 96.0),
+                                            monB.DpiX / 96.0,
+                                            monB.DpiY / 96.0)
+                                    };
+
+                                    int startCursorX = startRect.Left + (int)Math.Round(startRect.Width * grabXRatio);
+                                    int startCursorY = startRect.Top + Math.Max(4, (int)Math.Round(startRect.Height * 0.04));
+                                    int endCursorX = startCursorX + (centerBX - centerAX);
+                                    int endCursorY = startCursorY + (centerBY - centerAY);
+
+                                    dpiChangedCount = 0;
+                                    observedSizes.Clear();
+                                    Assert.True(win.BeginDragAtPhysicalCursor(startCursorX, startCursorY, startRect));
+
+                                    int steps = Math.Max(120, Math.Max(Math.Abs(endCursorX - startCursorX), Math.Abs(endCursorY - startCursorY)) / 4);
+                                    for (int s = 1; s <= steps; s++)
+                                    {
+                                        double t = s / (double)steps;
+                                        int cx = (int)Math.Round(startCursorX + (endCursorX - startCursorX) * t);
+                                        int cy = (int)Math.Round(startCursorY + (endCursorY - startCursorY) * t);
+                                        win.DragToPhysicalCursor(cx, cy);
+                                        ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Send);
+
+                                        Assert.True(NativeMethods.GetWindowRect(hwnd, out var stepRect));
+                                        observedSizes.Add((stepRect.Width, stepRect.Height));
+                                    }
+
+                                    win.EndDrag();
+                                    ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                                    Assert.Equal(1, dpiChangedCount);
+                                    Assert.Equal(monB.Handle, NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST));
+                                    Assert.All(observedSizes, sz => Assert.Contains(sz, validSizes));
+                                }
+                            }
+                        }
+                    }
+                }
+                finally
+                {
+                    source.RemoveHook(MonitorHook);
+                }
+            }
+            finally
+            {
+                win?.Close();
+                Marshal.FreeHGlobal(bogusRectMem);
+                if (prevDpiCtx != IntPtr.Zero)
+                    SetThreadDpiAwarenessContext(prevDpiCtx);
+            }
+        });
+
+    [Fact]
+    public void TranslationWindow_Synthetic3MonitorMixedDpiTopology_ZeroChatterAcrossBordersAndDeadSpaceCorners()
+    {
+        // Exact 3-monitor mixed-DPI layout:
+        // 0: Primary [0, 0 .. 3840, 2160] @ 150%
+        // 1: Left portrait [-1080, 0 .. 0, 1920] @ 100%
+        // 2: Top [885, -1080 .. 2805, 0] @ 100%
+        MonitorDisplayInfo[] monitors =
+        [
+            new(new Int32Rect(0, 0, 3840, 2160), new Int32Rect(0, 0, 3840, 2100), 1.5, 1.5),
+            new(new Int32Rect(-1080, 0, 1080, 1920), new Int32Rect(-1080, 0, 1080, 1880), 1.0, 1.0),
+            new(new Int32Rect(885, -1080, 1920, 1080), new Int32Rect(885, -1080, 1920, 1040), 1.0, 1.0)
+        ];
+
+        static int GetOwnerMonitor(Int32Rect rc, MonitorDisplayInfo[] mons)
+        {
+            long bestArea = 0;
+            int bestIdx = -1;
+            for (int i = 0; i < mons.Length; i++)
+            {
+                var m = mons[i].MonitorBoundsPx;
+                int ix = Math.Max(0, Math.Min(rc.X + rc.Width, m.X + m.Width) - Math.Max(rc.X, m.X));
+                int iy = Math.Max(0, Math.Min(rc.Y + rc.Height, m.Y + m.Height) - Math.Max(rc.Y, m.Y));
+                long area = (long)ix * iy;
+                if (area > bestArea)
+                {
+                    bestArea = area;
+                    bestIdx = i;
+                }
+            }
+
+            if (bestIdx >= 0)
+                return bestIdx;
+
+            // Mirror MONITOR_DEFAULTTONEAREST when rect sits completely in dead space.
+            double cx = rc.X + rc.Width / 2.0;
+            double cy = rc.Y + rc.Height / 2.0;
+            double bestDistSq = double.PositiveInfinity;
+            bestIdx = 0;
+            for (int i = 0; i < mons.Length; i++)
+            {
+                var m = mons[i].MonitorBoundsPx;
+                double dx = cx < m.X ? m.X - cx : (cx > m.X + m.Width ? cx - (m.X + m.Width) : 0.0);
+                double dy = cy < m.Y ? m.Y - cy : (cy > m.Y + m.Height ? cy - (m.Y + m.Height) : 0.0);
+                double distSq = dx * dx + dy * dy;
+                if (distSq < bestDistSq)
+                {
+                    bestDistSq = distSq;
+                    bestIdx = i;
+                }
+            }
+
+            return bestIdx;
+        }
+
+        void SimulateDragSweep(
+            int imgW,
+            int imgH,
+            bool isLensMode,
+            double initialDipW,
+            double initialDipH,
+            (int X, int Y) startCenter,
+            (int X, int Y) endCenter,
+            double grabRatioX,
+            double grabRatioY,
+            int expectedStartMon,
+            int expectedEndMon,
+            int maxDpiChanges)
+        {
+            const double chromeW = 50.0;
+            const double chromeH = 126.0;
+            const double requiredChromeW = 660.0;
+            const double minHeight = 280.0;
+
+            int curMon = expectedStartMon;
+            double curDpi = monitors[curMon].SafeDpiX;
+            var curLayout = TranslationWindow.ComputeWindowDipLayout(
+                imgW, imgH, curDpi, curDpi, 1.0, monitors[curMon], isLensMode, initialDipW, initialDipH, chromeW, chromeH, requiredChromeW, minHeight);
+            var curSize = TranslationWindow.ComputeWindowPhysicalSize(curLayout, curDpi, curDpi);
+            var curRect = DpiDragHelper.ComputeCenteredPhysicalRect(startCenter.X, startCenter.Y, curSize.WidthPx, curSize.HeightPx);
+            Assert.Equal(expectedStartMon, GetOwnerMonitor(curRect, monitors));
+
+            int cursorStartX = curRect.X + (int)Math.Round(curRect.Width * grabRatioX);
+            int cursorStartY = curRect.Y + (int)Math.Round(curRect.Height * grabRatioY);
+            double dragCursorToCenterX = cursorStartX - (curRect.X + curRect.Width / 2.0);
+            double dragCursorToCenterY = cursorStartY - (curRect.Y + curRect.Height / 2.0);
+
+            int totalDx = endCenter.X - startCenter.X;
+            int totalDy = endCenter.Y - startCenter.Y;
+            int steps = Math.Max(1, Math.Max(Math.Abs(totalDx), Math.Abs(totalDy)));
+            int dpiTransitions = 0;
+
+            for (int s = 1; s <= steps; s++)
+            {
+                int cursorX = cursorStartX + (int)Math.Round(totalDx * (s / (double)steps));
+                int cursorY = cursorStartY + (int)Math.Round(totalDy * (s / (double)steps));
+
+                curRect = DpiDragHelper.ComputeCenteredPhysicalRect(
+                    cursorX - dragCursorToCenterX,
+                    cursorY - dragCursorToCenterY,
+                    curRect.Width,
+                    curRect.Height);
+
+                int newOwner = GetOwnerMonitor(curRect, monitors);
+                if (newOwner != curMon)
+                {
+                    double newDpi = monitors[newOwner].SafeDpiX;
+                    bool dpiChanged = Math.Abs(newDpi - curDpi) > 1e-6;
+                    curMon = newOwner;
+                    if (dpiChanged)
+                    {
+                        dpiTransitions++;
+                        curDpi = newDpi;
+                        curLayout = TranslationWindow.ComputeWindowDipLayout(
+                            imgW, imgH, curDpi, curDpi, 1.0, monitors[curMon], isLensMode,
+                            curLayout.WindowWidth, curLayout.WindowHeight, chromeW, chromeH, requiredChromeW, minHeight);
+                        var newSize = TranslationWindow.ComputeWindowPhysicalSize(curLayout, curDpi, curDpi);
+                        var unNudged = DpiDragHelper.ComputeCenteredPhysicalRect(
+                            cursorX - dragCursorToCenterX,
+                            cursorY - dragCursorToCenterY,
+                            newSize.WidthPx,
+                            newSize.HeightPx);
+                        int targetOwner = curMon;
+                        var resolved = DpiDragHelper.ComputeNudgedRectTowardsMonitor(
+                            unNudged,
+                            monitors[targetOwner].MonitorBoundsPx,
+                            r => GetOwnerMonitor(r, monitors) == targetOwner);
+
+                        dragCursorToCenterX -= resolved.X - unNudged.X;
+                        dragCursorToCenterY -= resolved.Y - unNudged.Y;
+                        curRect = resolved;
+
+                        // After resolving WM_DPICHANGED, the window MUST stay owned by targetOwner (no immediate bounce-back!).
+                        Assert.Equal(targetOwner, GetOwnerMonitor(curRect, monitors));
+                    }
+                }
+            }
+
+            Assert.Equal(expectedEndMon, curMon);
+            Assert.True(dpiTransitions <= maxDpiChanges, $"Expected <= {maxDpiChanges} DPI transitions, got {dpiTransitions}");
+        }
+
+        // Lens mode: small capture (MinWidth=660 DIP => 990px <-> 660px jump), medium, odd parity, and wide (clamped to portrait 1060px).
+        foreach (var (w, h) in new[] { (400, 300), (800, 500), (601, 401), (1600, 900) })
+        {
+            foreach (double grabX in new[] { 0.02, 0.5, 0.98 })
+            {
+                // Primary (150%) <-> Left portrait (100%) grabbing top header (grabY = 0.03)
+                SimulateDragSweep(w, h, true, 0, 0, (600, 600), (-540, 600), grabX, 0.03, 0, 1, maxDpiChanges: 1);
+                SimulateDragSweep(w, h, true, 0, 0, (-540, 600), (600, 600), grabX, 0.03, 1, 0, maxDpiChanges: 1);
+
+                // Primary (150%) <-> Top (100%) grabbing top header (grabY = 0.03)
+                SimulateDragSweep(w, h, true, 0, 0, (1600, 500), (1600, -500), grabX, 0.03, 0, 2, maxDpiChanges: 1);
+                SimulateDragSweep(w, h, true, 0, 0, (1600, -500), (1600, 500), grabX, 0.03, 2, 0, maxDpiChanges: 1);
+            }
+        }
+
+        // Text mode: preserves user DIP size (760x460 DIP => 1140x690px <-> 760x460px).
+        foreach (double grabX in new[] { 0.03, 0.5, 0.97 })
+        {
+            SimulateDragSweep(400, 300, false, 760, 460, (600, 600), (-540, 600), grabX, 0.03, 0, 1, maxDpiChanges: 1);
+            SimulateDragSweep(400, 300, false, 760, 460, (-540, 600), (600, 600), grabX, 0.03, 1, 0, maxDpiChanges: 1);
+            SimulateDragSweep(400, 300, false, 760, 460, (1600, 500), (1600, -500), grabX, 0.03, 0, 2, maxDpiChanges: 1);
+            SimulateDragSweep(400, 300, false, 760, 460, (1600, -500), (1600, 500), grabX, 0.03, 2, 0, maxDpiChanges: 1);
+        }
+
+        // L-shaped dead-space corner [0..885, Y < 0] crossing diagonally between Top (100%) and Primary (150%).
+        SimulateDragSweep(400, 300, true, 0, 0, (1100, -450), (750, 350), 0.05, 0.04, 2, 0, maxDpiChanges: 1);
+        SimulateDragSweep(400, 300, true, 0, 0, (750, 350), (1100, -450), 0.95, 0.04, 0, 2, maxDpiChanges: 1);
+        SimulateDragSweep(400, 300, false, 760, 460, (1100, -450), (750, 350), 0.05, 0.04, 2, 0, maxDpiChanges: 1);
+        SimulateDragSweep(400, 300, false, 760, 460, (750, 350), (1100, -450), 0.95, 0.04, 0, 2, maxDpiChanges: 1);
+    }
+
+    [Fact]
+    public void TranslationWindow_PhysicalDrag_MovesWindowAndIgnoresInteractiveControls() =>
+        ui.Dispatcher.Invoke(() =>
+        {
+            var screen = Screen();
+            var win = new TranslationWindow(
+                screen.Image,
+                screen.PixelsBgra32,
+                120,
+                80,
+                new Int32Rect(100, 100, 120, 80),
+                new AppSettings
+                {
+                    PrimaryTranslator = TranslatorProviderKind.Offline,
+                    FallbackTranslator = TranslatorProviderKind.None
+                },
+                _ => { })
+            {
+                Opacity = 0,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+
+            try
+            {
+                win.Show();
+                win.CancelPendingTranslation();
+                ui.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+
+                var hwnd = new WindowInteropHelper(win).Handle;
+                Assert.True(NativeMethods.GetWindowRect(hwnd, out var initialRect));
+
+                // Interactive controls must still be recognized as non-draggable.
+                var isInteractive = typeof(TranslationWindow).GetMethod("IsInteractiveElement", BindingFlags.Static | BindingFlags.NonPublic)!;
+                Assert.True((bool)isInteractive.Invoke(null, [win.ComboOcrLanguage])!);
+                Assert.True((bool)isInteractive.Invoke(null, [win.ComboTargetLanguage])!);
+                Assert.True((bool)isInteractive.Invoke(null, [win.BtnPin])!);
+                Assert.True((bool)isInteractive.Invoke(null, [win.TxtTranslatedOutput])!);
+                Assert.False((bool)isInteractive.Invoke(null, [win.HeaderGrid])!);
+
+                Assert.True(win.BeginDragAtPhysicalCursor(initialRect.Left + 40, initialRect.Top + 18, initialRect));
+                win.DragToPhysicalCursor(initialRect.Left + 105, initialRect.Top + 63);
+                win.EndDrag();
+
+                Assert.True(NativeMethods.GetWindowRect(hwnd, out var movedRect));
+                Assert.Equal(initialRect.Left + 65, movedRect.Left);
+                Assert.Equal(initialRect.Top + 45, movedRect.Top);
+                Assert.Equal(initialRect.Width, movedRect.Width);
+                Assert.Equal(initialRect.Height, movedRect.Height);
+            }
+            finally
+            {
+                win.Close();
+            }
+        });
 }

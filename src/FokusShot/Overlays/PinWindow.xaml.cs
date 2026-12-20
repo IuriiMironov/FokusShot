@@ -102,82 +102,14 @@ public partial class PinWindow : Window
             Math.Max(1, (int)Math.Round(winDipH * sy, MidpointRounding.AwayFromZero)));
     }
 
-    internal static Int32Rect ComputeCenteredPhysicalRect(double centerX, double centerY, int widthPx, int heightPx)
-    {
-        int w = Math.Max(1, widthPx);
-        int h = Math.Max(1, heightPx);
-        int left = (int)Math.Round(centerX - w / 2.0, MidpointRounding.AwayFromZero);
-        int top = (int)Math.Round(centerY - h / 2.0, MidpointRounding.AwayFromZero);
-        return new Int32Rect(left, top, w, h);
-    }
+    internal static Int32Rect ComputeCenteredPhysicalRect(double centerX, double centerY, int widthPx, int heightPx) =>
+        DpiDragHelper.ComputeCenteredPhysicalRect(centerX, centerY, widthPx, heightPx);
 
     internal static Int32Rect ComputeNudgedRectTowardsMonitor(
         Int32Rect candidate,
         Int32Rect targetMonitorBoundsPx,
-        Func<Int32Rect, bool> isOwnedByTargetMonitor)
-    {
-        if (isOwnedByTargetMonitor(candidate))
-            return candidate;
-
-        double candCenterX = candidate.X + candidate.Width / 2.0;
-        double candCenterY = candidate.Y + candidate.Height / 2.0;
-        double monCenterX = targetMonitorBoundsPx.X + targetMonitorBoundsPx.Width / 2.0;
-        double monCenterY = targetMonitorBoundsPx.Y + targetMonitorBoundsPx.Height / 2.0;
-
-        int stepX = Math.Sign(monCenterX - candCenterX);
-        int stepY = Math.Sign(monCenterY - candCenterY);
-        bool preferX = Math.Abs(monCenterX - candCenterX) >= Math.Abs(monCenterY - candCenterY);
-
-        for (int dist = 1; dist <= 64; dist++)
-        {
-            int dx = stepX * dist;
-            int dy = stepY * dist;
-
-            if (preferX)
-            {
-                if (dx != 0)
-                {
-                    var rx = new Int32Rect(candidate.X + dx, candidate.Y, candidate.Width, candidate.Height);
-                    if (isOwnedByTargetMonitor(rx)) return rx;
-                }
-                if (dy != 0)
-                {
-                    var ry = new Int32Rect(candidate.X, candidate.Y + dy, candidate.Width, candidate.Height);
-                    if (isOwnedByTargetMonitor(ry)) return ry;
-                }
-            }
-            else
-            {
-                if (dy != 0)
-                {
-                    var ry = new Int32Rect(candidate.X, candidate.Y + dy, candidate.Width, candidate.Height);
-                    if (isOwnedByTargetMonitor(ry)) return ry;
-                }
-                if (dx != 0)
-                {
-                    var rx = new Int32Rect(candidate.X + dx, candidate.Y, candidate.Width, candidate.Height);
-                    if (isOwnedByTargetMonitor(rx)) return rx;
-                }
-            }
-
-            if (dx != 0 && dy != 0)
-            {
-                var rxy = new Int32Rect(candidate.X + dx, candidate.Y + dy, candidate.Width, candidate.Height);
-                if (isOwnedByTargetMonitor(rxy)) return rxy;
-            }
-        }
-
-        double clampedCenterX = Math.Clamp(
-            candCenterX,
-            targetMonitorBoundsPx.X + 1,
-            Math.Max(targetMonitorBoundsPx.X + 1, targetMonitorBoundsPx.X + targetMonitorBoundsPx.Width - 1));
-        double clampedCenterY = Math.Clamp(
-            candCenterY,
-            targetMonitorBoundsPx.Y + 1,
-            Math.Max(targetMonitorBoundsPx.Y + 1, targetMonitorBoundsPx.Y + targetMonitorBoundsPx.Height - 1));
-        var fallback = ComputeCenteredPhysicalRect(clampedCenterX, clampedCenterY, candidate.Width, candidate.Height);
-        return isOwnedByTargetMonitor(fallback) ? fallback : candidate;
-    }
+        Func<Int32Rect, bool> isOwnedByTargetMonitor) =>
+        DpiDragHelper.ComputeNudgedRectTowardsMonitor(candidate, targetMonitorBoundsPx, isOwnedByTargetMonitor);
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -327,7 +259,7 @@ public partial class PinWindow : Window
             IntPtr hTargetMon = hwnd != IntPtr.Zero
                 ? NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST)
                 : IntPtr.Zero;
-            var resolved = EnsureRectOwnedByWin32Monitor(unNudged, hTargetMon);
+            var resolved = DpiDragHelper.EnsureRectOwnedByWin32Monitor(unNudged, hTargetMon);
 
             int nudgeX = resolved.X - unNudged.X;
             int nudgeY = resolved.Y - unNudged.Y;
@@ -345,47 +277,8 @@ public partial class PinWindow : Window
             double centerY = (suggested.Top + suggested.Bottom) / 2.0;
             var unNudged = ComputeCenteredPhysicalRect(centerX, centerY, targetWidthPx, targetHeightPx);
             IntPtr hTargetMon = NativeMethods.MonitorFromRect(ref suggested, NativeMethods.MONITOR_DEFAULTTONEAREST);
-            return EnsureRectOwnedByWin32Monitor(unNudged, hTargetMon);
+            return DpiDragHelper.EnsureRectOwnedByWin32Monitor(unNudged, hTargetMon);
         }
-    }
-
-    private static Int32Rect EnsureRectOwnedByWin32Monitor(Int32Rect candidate, IntPtr hTargetMonitor)
-    {
-        if (hTargetMonitor == IntPtr.Zero)
-            return candidate;
-
-        bool OwnsRect(Int32Rect r)
-        {
-            var nr = new NativeMethods.RECT
-            {
-                Left = r.X,
-                Top = r.Y,
-                Right = r.X + Math.Max(1, r.Width),
-                Bottom = r.Y + Math.Max(1, r.Height)
-            };
-            return NativeMethods.MonitorFromRect(ref nr, NativeMethods.MONITOR_DEFAULTTONEAREST) == hTargetMonitor;
-        }
-
-        if (OwnsRect(candidate))
-            return candidate;
-
-        var mi = new NativeMethods.MONITORINFO
-        {
-            cbSize = (uint)Marshal.SizeOf<NativeMethods.MONITORINFO>()
-        };
-        if (!NativeMethods.GetMonitorInfo(hTargetMonitor, ref mi) ||
-            mi.rcMonitor.Width <= 0 ||
-            mi.rcMonitor.Height <= 0)
-        {
-            return candidate;
-        }
-
-        var monBounds = new Int32Rect(
-            mi.rcMonitor.Left,
-            mi.rcMonitor.Top,
-            mi.rcMonitor.Width,
-            mi.rcMonitor.Height);
-        return ComputeNudgedRectTowardsMonitor(candidate, monBounds, OwnsRect);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
